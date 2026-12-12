@@ -8,7 +8,9 @@
 //
 // ここから出す 2 つは web SDK を実行時に一切参照しない
 // （`MapTilerDesign` の import は型のみ）。
-export { MapTilerDesign, type MapTilerMapDesignType } from './MapTilerDesign';
+// The design and the state come from `@mapconductor/js-for-maptiler/state`, which is native-safe
+// for the same reason.
+export { MapTilerDesign, type MapTilerMapDesignType } from '@mapconductor/js-for-maptiler/state';
 export {
   MapTilerViewState,
   useMapTilerViewState,

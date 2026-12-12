@@ -31,10 +31,13 @@ import {
   markerIconExtentPx,
 } from '@mapconductor/js-sdk-core';
 import { VectorStyleAsDesign, VectorStyleSupportKey } from '@mapconductor/js-sdk-core';
-import { MapTilerProvider, MapTilerConfig } from './MapTilerProvider';
-import { MapTilerDesign } from './MapTilerDesign';
-import type { MapTilerViewStateInterface } from './MapTilerViewState';
-import type { MapTilerViewController } from './MapTilerViewController';
+import {
+  MapTilerDesign,
+  MapTilerProvider,
+  type MapTilerConfig,
+  type MapTilerViewController,
+  type MapTilerViewStateInterface,
+} from '@mapconductor/js-for-maptiler';
 
 export interface MapTilerMapViewProps extends MapViewBaseProps<MapTilerViewStateInterface> {
   // Web-specific
