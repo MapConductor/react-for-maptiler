@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useObservedMapViewState } from '@mapconductor/js-sdk-react/internal';
 import {
   MapTilerViewState,
   type MapTilerViewStateInterface,
@@ -12,5 +13,6 @@ export type { MapTilerViewStateInterface, MapTilerViewStateParams };
 
 export function useMapTilerViewState(params: MapTilerViewStateParams = {}): MapTilerViewStateInterface {
   const [state] = useState(() => new MapTilerViewState(params));
+  useObservedMapViewState(state);
   return state;
 }
