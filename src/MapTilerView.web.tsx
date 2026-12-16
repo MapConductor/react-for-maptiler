@@ -139,6 +139,11 @@ function InternalMapTilerMapView({
   useEffect(() => {
     if (!containerRef.current) return;
 
+    // The design the map is created with. One set while the map loads --
+    // a vector style handed over the moment a layer mounts -- has no
+    // controller to go to yet, and is applied once there is one.
+    const createdWith = state.mapDesignType;
+
     const config: MapTilerConfig = {
       container: containerRef.current,
       apiKey: state.apiKey,
@@ -162,6 +167,11 @@ function InternalMapTilerMapView({
           setCameraTick(t => t + 1);
         });
         setController(ctrl);
+        if (state.mapDesignType !== createdWith) {
+          (ctrl as unknown as { setMapDesignType(design: typeof createdWith): void }).setMapDesignType(
+            state.mapDesignType,
+          );
+        }
         typedControllerRef.current = ctrl as MapTilerViewController;
 
         ctrl.setCameraMoveStartListener((camera: MapCameraPosition) => {
