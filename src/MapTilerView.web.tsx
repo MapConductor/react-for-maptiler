@@ -29,6 +29,7 @@ import {
   type MapViewControllerInterface,
   mapViewStateInternal,
   markerIconExtentPx,
+  MapViewBinder,
 } from '@mapconductor/js-sdk-core';
 import { VectorStyleAsDesign, VectorStyleSupportKey } from '@mapconductor/js-sdk-core';
 import {
@@ -200,13 +201,11 @@ function InternalMapTilerMapView({
           onMapLoadedRef.current?.(state);
         });
 
-        const registry = scope.buildRegistry();
-        for (const overlay of registry.getAll()) {
-          const unsub = overlay.subscribe((data) => {
-            overlay.render(data, ctrl).catch(console.error);
-          });
-          bridgeUnsubs.current.push(unsub);
-        }
+        // The wiring every provider view shares (js-sdk-core MapViewBinder,
+        // android-sdk-core's MapViewBinder): overlay rendering, in-place updates, marker animations.
+        const binder = new MapViewBinder(scope);
+        binder.bindOverlays(ctrl, { onMarkerUpdated: () => setCameraTick(t => t + 1) });
+        bridgeUnsubs.current.push(() => binder.unbindOverlays());
 
         // Subscribe to InfoBubble entries; re-render bubbles on change.
         // Mirrors the bubbles.forEach block in Android's MapViewBase.kt.
@@ -215,42 +214,8 @@ function InternalMapTilerMapView({
         });
         bridgeUnsubs.current.push(bubbleUnsub);
 
-        // Route Drop/Bounce animations to the screen-space overlay instead of
-        // interpolating geo coordinates. Mirrors Android's
-        // setMarkerAnimationOverlayHost wiring in MapViewBase.kt.
-        typedControllerRef.current.setMarkerAnimationOverlayHost(scope.markerAnimationStore.start);
-        bridgeUnsubs.current.push(() => typedControllerRef.current?.setMarkerAnimationOverlayHost(null));
         const animationUnsub = scope.markerAnimationStore.subscribe(setAnimationEntries);
         bridgeUnsubs.current.push(animationUnsub);
-
-        // Mirrors Android's MapViewBase.kt DisposableEffect(controller) block.
-        // Each collector subscribes to per-state observables (asObservable / asFlow).
-        // When a fingerprint changes, the targeted update*() is called instead of
-        // triggering a full composition() over all entities.
-        const c = ctrl as unknown as Record<string, (s: never) => unknown>;
-        const setupUpdateHandler = <S extends { id: string }>(
-          collector: OverlayCollector<S>,
-          hasMethod: string,
-          updateMethod: string,
-          onUpdated?: () => void,
-        ) => {
-          collector.setUpdateHandler((state) => {
-            if ((c[hasMethod] as (s: S) => boolean)?.(state)) {
-              void (c[updateMethod] as (s: S) => Promise<void>)?.(state);
-              onUpdated?.();
-            }
-          });
-          bridgeUnsubs.current.push(() => collector.setUpdateHandler(null));
-        };
-
-        // Marker position changes during a drag also need to re-project any
-        // open InfoBubble anchored to that marker.
-        setupUpdateHandler(scope.markerCollector, 'hasMarker', 'updateMarker', () => setCameraTick(t => t + 1));
-        setupUpdateHandler(scope.circleCollector, 'hasCircle', 'updateCircle');
-        setupUpdateHandler(scope.polylineCollector, 'hasPolyline', 'updatePolyline');
-        setupUpdateHandler(scope.polygonCollector, 'hasPolygon', 'updatePolygon');
-        setupUpdateHandler(scope.groundImageCollector, 'hasGroundImage', 'updateGroundImage');
-        setupUpdateHandler(scope.rasterLayerCollector, 'hasRasterLayer', 'updateRasterLayer');
 
         setIsReady(true);
       })
@@ -290,7 +255,6 @@ function InternalMapTilerMapView({
   // cameraTick is read here only to force a re-render when the camera moves,
   // so that toScreenOffset() recalculates bubble positions.
   void cameraTick;
-
 
   // MapTiler draws vector styles natively: a layer with a style to show hands
   // it over instead of rasterising it. Registered on mount, before the map
