@@ -16,6 +16,7 @@ import {
   useMapUISettings, usePolylineTilingOptions, useCircleTilingOptions,
   useMarkerRenderingSupport,
   useVectorStyleMutationSupport,
+  stackInfoBubbles,
 } from '@mapconductor/js-sdk-react/internal';
 import {
   MapViewBaseProps,
@@ -307,7 +308,7 @@ function InternalMapTilerMapView({
         )}
         {bubbleEntries.length > 0 && typedControllerRef.current && (
           <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}>
-            {bubbleEntries.map(entry => {
+            {stackInfoBubbles(bubbleEntries, state.cameraPosition).map(entry => {
               const holder = typedControllerRef.current!.holder;
               const pos = entry.positionProvider();
               const screenOffset = holder.toScreenOffset(pos);
